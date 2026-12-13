@@ -3,44 +3,590 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Workshop Certificate Generator</title>
-    <link rel="stylesheet" href="style.css">
-    <!-- Playfair Display matches the elegant serif font of your certificate perfectly -->
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <title>SPN Workshop Certificate Generator</title>
+    <!-- Matching Serif & UI Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- html2canvas for PNG Export & QRCode.js for Offline/Client-Side QR Generation -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6f9;
+            color: #1f2937;
+            padding: 24px 16px 48px;
+        }
+
+        .page-wrapper {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .header {
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #0c143d;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Controls Panel */
+        .controls {
+            background: #ffffff;
+            padding: 22px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 12px rgba(12, 20, 61, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        input[type="text"],
+        textarea,
+        select {
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            font-family: 'Inter', sans-serif;
+            color: #111827;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #0c143d;
+            box-shadow: 0 0 0 3px rgba(12, 20, 61, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 96px;
+            line-height: 1.45;
+        }
+
+        .id-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .id-row input {
+            font-family: monospace;
+            font-weight: 600;
+            background-color: #f9fafb;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-secondary {
+            background-color: #f3f4f6;
+            color: #1f2937;
+            border: 1px solid #d1d5db;
+            padding: 0 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e5e7eb;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: #4b5563;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-row input {
+            width: 15px;
+            height: 15px;
+            accent-color: #0c143d;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background-color: #0c143d;
+            color: #ffffff;
+            border: none;
+            padding: 13px;
+            font-size: 0.98rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 4px;
+        }
+
+        .btn-primary:hover {
+            background-color: #17256b;
+        }
+
+        .btn-primary:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        /* Responsive Preview Wrapper */
+        .preview-outer {
+            background: #e5e7eb;
+            padding: 16px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow: hidden;
+            border: 1px solid #d1d5db;
+        }
+
+        .preview-scaler {
+            position: relative;
+            width: 1123px;
+            height: 794px;
+            transform-origin: top left;
+        }
+
+        /* High-Resolution A4 Landscape Certificate Canvas */
+        .certificate {
+            position: relative;
+            width: 1123px;
+            height: 794px;
+            background: #ffffff;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+            overflow: hidden;
+        }
+
+        .cert-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+
+        .cert-layer {
+            position: absolute;
+            z-index: 2;
+        }
+
+        /* Participant Name above golden line */
+        .name-text {
+            top: 43%;
+            left: 34%;
+            width: 56%;
+            text-align: left;
+            font-family: 'Playfair Display', serif;
+            font-size: 3.15rem;
+            font-weight: 700;
+            color: #4a453f;
+            letter-spacing: 0.5px;
+            line-height: 1.15;
+            word-wrap: break-word;
+        }
+
+        /* Dynamic Paragraph below golden line */
+        .body-text {
+            top: 56.2%;
+            left: 34%;
+            width: 55.5%;
+            text-align: left;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.32rem;
+            font-weight: 400;
+            color: #2b2825;
+            line-height: 1.48;
+            white-space: pre-line;
+        }
+
+        /* Optional white mask if using template.png with pre-printed body text */
+        .body-text.masked {
+            background-color: rgba(255, 255, 255, 0.96);
+            padding: 6px 8px;
+            margin-left: -8px;
+            border-radius: 4px;
+        }
+
+        /* QR Code Container & Positions */
+        .qr-wrapper {
+            background: #ffffff;
+            padding: 6px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+        }
+
+        /* Position 1: Bottom-Left Navy Sidebar (Default) */
+        .qr-wrapper.pos-bottom-left {
+            bottom: 11.2%;
+            left: 4%;
+        }
+
+        /* Position 2: Top-Right White Space */
+        .qr-wrapper.pos-top-right {
+            top: 22.5%;
+            right: 6.5%;
+            border: 1px solid #e5e7eb;
+            box-shadow: none;
+        }
+
+        /* Position 3: Bottom Center Between Signatures */
+        .qr-wrapper.pos-bottom-center {
+            bottom: 15.2%;
+            left: 53.5%;
+            border: 1px solid #e5e7eb;
+            box-shadow: none;
+        }
+
+        /* Date & Unique Certificate ID in Bottom-Left Navy Sidebar */
+        .meta-text {
+            bottom: 3.8%;
+            left: 4%;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: #ffffff;
+            line-height: 1.45;
+            text-align: left;
+        }
+
+        .meta-text span {
+            display: block;
+        }
+
+        .meta-id {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #c5a059;
+            font-weight: 600;
+        }
+    </style>
 </head>
 <body>
 
-    <div class="container">
-        <h1>Certificate Generator</h1>
-
-        <!-- Controls -->
-        <div class="controls">
-            <div class="input-group">
-                <label for="nameInput">Participant Name</label>
-                <input type="text" id="nameInput" placeholder="Enter participant name">
-            </div>
-            
-            <div class="input-group">
-                <label for="dateInput">Issue Date</label>
-                <input type="text" id="dateInput" placeholder="e.g., 5th September 2026">
-            </div>
-
-            <button id="downloadBtn">Download Certificate</button>
+    <div class="page-wrapper">
+        <div class="header">
+            <h1>SPN Certificate Generator</h1>
+            <p>Customize details, auto-generate verification QR codes, and download high-resolution PNG certificates.</p>
         </div>
 
-        <!-- Certificate Preview -->
-        <div class="preview-container">
-            <div class="certificate" id="certificateBox">
-                <!-- Image source updated to template.png -->
-                <img src="template.png" alt="Certificate Background" class="cert-bg">
-                
-                <div class="cert-text name-text" id="displayName">Participant Name</div>
-                <div class="cert-text date-text" id="displayDate">5th September 2026</div>
+        <div class="workspace">
+            <!-- Controls -->
+            <div class="controls">
+                <div class="input-group">
+                    <label for="nameInput">Participant Name</label>
+                    <input type="text" id="nameInput" placeholder="Enter participant name">
+                </div>
+
+                <div class="input-group">
+                    <label for="workshopInput">Workshop / Event Name (For QR Verification)</label>
+                    <input type="text" id="workshopInput" value="Basics of Computer Workshop" placeholder="e.g., Basics of Computer Workshop">
+                </div>
+
+                <div class="input-group">
+                    <label for="dateInput">Issue Date</label>
+                    <input type="text" id="dateInput" value="5th September 2026" placeholder="e.g., 5th September 2026">
+                </div>
+
+                <div class="input-group">
+                    <label for="textInput">Certificate Text</label>
+                    <textarea id="textInput" placeholder="Enter certificate description text...">In recognition of their dedication, active participation, and successful completion of the comprehensive Basics of Computer Workshop held on 5th September 2026, demonstrating a strong understanding of fundamental concepts and practical skills.</textarea>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" id="maskBgToggle">
+                    <span>Cover pre-printed body text on template.png</span>
+                </label>
+
+                <div class="input-group">
+                    <label for="certIdInput">Unique Certificate ID (Embedded in QR)</label>
+                    <div class="id-row">
+                        <input type="text" id="certIdInput" readonly>
+                        <button type="button" class="btn-secondary" id="regenIdBtn">New ID</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="qrPosSelect">QR Code Placement</label>
+                    <select id="qrPosSelect">
+                        <option value="pos-bottom-left" selected>Bottom-Left Sidebar (Above Date)</option>
+                        <option value="pos-top-right">Top-Right Corner</option>
+                        <option value="pos-bottom-center">Between Signatures</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="templateUpload">Custom Template Image (Optional)</label>
+                    <input type="file" id="templateUpload" accept="image/png, image/jpeg" style="font-size: 0.82rem; padding: 6px;">
+                </div>
+
+                <button type="button" class="btn-primary" id="downloadBtn">Download Certificate (PNG)</button>
+            </div>
+
+            <!-- Live Scaled Preview -->
+            <div class="preview-outer" id="previewOuter">
+                <div class="preview-scaler" id="previewScaler">
+                    <div class="certificate" id="certificateBox">
+                        <img src="template.png" alt="Certificate Background" class="cert-bg" id="certBgImg">
+
+                        <!-- Dynamic Name -->
+                        <div class="cert-layer name-text" id="displayName">Participant Name</div>
+
+                        <!-- Dynamic Body Text -->
+                        <div class="cert-layer body-text" id="displayText">In recognition of their dedication, active participation, and successful completion of the comprehensive Basics of Computer Workshop held on 5th September 2026, demonstrating a strong understanding of fundamental concepts and practical skills.</div>
+
+                        <!-- Dynamic QR Code -->
+                        <div class="cert-layer qr-wrapper pos-bottom-left" id="qrWrapper">
+                            <div id="qrcode"></div>
+                        </div>
+
+                        <!-- Dynamic Date & Unique ID -->
+                        <div class="cert-layer meta-text" id="displayMeta">
+                            <span id="displayDate">Date: 5th September 2026</span>
+                            <span class="meta-id" id="displayId">ID: SPN-2026-000000</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script>
+        const nameInput = document.getElementById('nameInput');
+        const workshopInput = document.getElementById('workshopInput');
+        const dateInput = document.getElementById('dateInput');
+        const textInput = document.getElementById('textInput');
+        const maskBgToggle = document.getElementById('maskBgToggle');
+        const certIdInput = document.getElementById('certIdInput');
+        const regenIdBtn = document.getElementById('regenIdBtn');
+        const qrPosSelect = document.getElementById('qrPosSelect');
+        const templateUpload = document.getElementById('templateUpload');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        const displayName = document.getElementById('displayName');
+        const displayText = document.getElementById('displayText');
+        const displayDate = document.getElementById('displayDate');
+        const displayId = document.getElementById('displayId');
+        const qrWrapper = document.getElementById('qrWrapper');
+        const qrContainer = document.getElementById('qrcode');
+        const certBgImg = document.getElementById('certBgImg');
+        const certificateBox = document.getElementById('certificateBox');
+        const previewOuter = document.getElementById('previewOuter');
+        const previewScaler = document.getElementById('previewScaler');
+
+        let qrDebounceTimer = null;
+
+        // Generate a random alphanumeric unique certificate ID
+        function generateUniqueId() {
+            const year = new Date().getFullYear();
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let randomPart = '';
+            for (let i = 0; i < 6; i++) {
+                randomPart += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return `SPN-${year}-${randomPart}`;
+        }
+
+        // Update QR Code with Name, Workshop, Unique ID, and Date
+        function renderQRCode() {
+            const participant = nameInput.value.trim() || 'Participant Name';
+            const workshop = workshopInput.value.trim() || 'SPN Workshop';
+            const issueDate = dateInput.value.trim() || '5th September 2026';
+            const uniqueId = certIdInput.value.trim();
+
+            const qrPayload = [
+                `SPN VERIFIED CERTIFICATE`,
+                `Certificate ID: ${uniqueId}`,
+                `Participant: ${participant}`,
+                `Event: ${workshop}`,
+                `Date: ${issueDate}`
+            ].join('\n');
+
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: qrPayload,
+                width: 92,
+                height: 92,
+                colorDark: '#0c143d',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function scheduleQRUpdate() {
+            clearTimeout(qrDebounceTimer);
+            qrDebounceTimer = setTimeout(renderQRCode, 150);
+        }
+
+        // Adjust name font size automatically if name is very long
+        function adjustNameFontSize(nameStr) {
+            if (nameStr.length > 28) {
+                displayName.style.fontSize = '2.2rem';
+            } else if (nameStr.length > 21) {
+                displayName.style.fontSize = '2.65rem';
+            } else {
+                displayName.style.fontSize = '3.15rem';
+            }
+        }
+
+        // Responsive Preview Scaling (keeps native 1123x794 intact for export)
+        function updatePreviewScale() {
+            const availableWidth = previewOuter.clientWidth - 32;
+            const scale = Math.min(1, availableWidth / 1123);
+            previewScaler.style.transform = `scale(${scale})`;
+            previewOuter.style.height = `${(794 * scale) + 32}px`;
+        }
+
+        // Event Listeners
+        nameInput.addEventListener('input', (e) => {
+            const val = e.target.value || 'Participant Name';
+            displayName.textContent = val;
+            adjustNameFontSize(val);
+            scheduleQRUpdate();
+        });
+
+        workshopInput.addEventListener('input', scheduleQRUpdate);
+
+        dateInput.addEventListener('input', (e) => {
+            const val = e.target.value || '5th September 2026';
+            displayDate.textContent = `Date: ${val}`;
+            scheduleQRUpdate();
+        });
+
+        textInput.addEventListener('input', (e) => {
+            displayText.textContent = e.target.value;
+        });
+
+        maskBgToggle.addEventListener('change', (e) => {
+            displayText.classList.toggle('masked', e.target.checked);
+        });
+
+        regenIdBtn.addEventListener('click', () => {
+            const newId = generateUniqueId();
+            certIdInput.value = newId;
+            displayId.textContent = `ID: ${newId}`;
+            renderQRCode();
+        });
+
+        qrPosSelect.addEventListener('change', (e) => {
+            qrWrapper.className = `cert-layer qr-wrapper ${e.target.value}`;
+        });
+
+        // Allow loading local template image via FileReader (avoids file:// CORS taint)
+        templateUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                certBgImg.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Export High-Res Certificate PNG
+        downloadBtn.addEventListener('click', () => {
+            if (!nameInput.value.trim()) {
+                alert('Please enter a participant name first!');
+                nameInput.focus();
+                return;
+            }
+
+            const originalBtnText = downloadBtn.textContent;
+            downloadBtn.textContent = 'Generating PNG...';
+            downloadBtn.disabled = true;
+
+            // Temporarily reset CSS scale transform for pixel-accurate capture
+            const currentTransform = previewScaler.style.transform;
+            previewScaler.style.transform = 'none';
+
+            html2canvas(certificateBox, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff'
+            }).then((canvas) => {
+                const image = canvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                const safeName = nameInput.value.trim().replace(/\s+/g, '_');
+                const certId = certIdInput.value.trim();
+
+                link.download = `${safeName}_${certId}_Certificate.png`;
+                link.href = image;
+                link.click();
+            }).catch((err) => {
+                console.error('Error generating certificate:', err);
+                alert('Error generating image. If opening directly from a folder (file://), select template.png using the "Custom Template Image" button or run via a local server.');
+            }).finally(() => {
+                previewScaler.style.transform = currentTransform;
+                downloadBtn.textContent = originalBtnText;
+                downloadBtn.disabled = false;
+            });
+        });
+
+        // Initialize on load
+        window.addEventListener('resize', updatePreviewScale);
+        window.addEventListener('DOMContentLoaded', () => {
+            const initialId = generateUniqueId();
+            certIdInput.value = initialId;
+            displayId.textContent = `ID: ${initialId}`;
+            renderQRCode();
+            updatePreviewScale();
+        });
+    </script>
 </body>
 </html>
