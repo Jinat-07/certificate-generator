@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SPN Workshop Certificate Generator</title>
-    <!-- Matching Serif & UI Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Calligraphic Cursive, Serif & UI Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- html2canvas for High-Res PNG Export & QRCode.js for Client-Side QR Generation -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -207,30 +207,32 @@
             z-index: 2;
         }
 
-        /* Participant Name centered directly above the blue ornamental line (x: 46.3% - 91.8%) */
+        /* Participant Name: Calligraphic Cursive, Right-Aligned to the template's right margin (8.2%) */
         .name-text {
-            top: 43.4%;
-            left: 44.8%;
-            width: 48.5%;
-            text-align: center;
-            font-family: 'Playfair Display', serif;
-            font-size: 3.1rem;
-            font-weight: 700;
-            color: #0c63d6; /* Light/Royal Blue from template */
-            letter-spacing: 0.4px;
+            top: 41.2%;
+            right: 8.2%;
+            width: 54%;
+            text-align: right;
+            padding-right: 6px; /* Prevents cursive tail flourishes from clipping */
+            font-family: 'Great Vibes', cursive;
+            font-size: 4.1rem;
+            font-weight: 400;
+            color: #0c63d6; /* Royal/Light Blue from template */
+            letter-spacing: 0.5px;
             line-height: 1.15;
             word-wrap: break-word;
         }
 
-        /* Dynamic Paragraph aligned with CERTIFICATE (left: 38.5%) and right margin (right: 8.2%) */
+        /* Certificate Body Text: Stylish Italic Serif, Right-Aligned flush with CERTIFICATE & divider line */
         .body-text {
             top: 56.2%;
-            left: 38.5%;
-            width: 53.3%;
-            text-align: left;
+            right: 8.2%;
+            width: 53.5%;
+            text-align: right;
             font-family: 'Playfair Display', serif;
+            font-style: italic;
             font-size: 1.3rem;
-            font-weight: 400;
+            font-weight: 500;
             color: #06133a; /* Dark Navy Blue from template */
             line-height: 1.5;
             white-space: pre-line;
@@ -288,7 +290,7 @@
             letter-spacing: 0.3px;
         }
 
-        /* Placement 1: Under Gold Medal on Left Side (Default - Pure white unobstructed space) */
+        /* Placement 1: Under Gold Medal on Left Side (Default) */
         .verify-block.pos-under-medal {
             top: 51.2%;
             left: 11.8%;
@@ -347,6 +349,15 @@
                 </div>
 
                 <div class="input-group">
+                    <label for="fontSelect">Calligraphic Name Style</label>
+                    <select id="fontSelect">
+                        <option value="'Great Vibes', cursive" selected>Great Vibes (Stylish Calligraphic)</option>
+                        <option value="'Alex Brush', cursive">Alex Brush (Classic Flowing Script)</option>
+                        <option value="'Pinyon Script', cursive">Pinyon Script (Formal Royal Script)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
                     <label for="workshopInput">Workshop / Event Name (For QR Verification)</label>
                     <input type="text" id="workshopInput" value="SPN EdTech x ClaSynq Practical Workshop" placeholder="e.g., Basics of Computer Workshop">
                 </div>
@@ -392,10 +403,10 @@
                     <div class="certificate" id="certificateBox">
                         <img src="template_2.png" onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='template.png';}" alt="Certificate Background" class="cert-bg" id="certBgImg">
 
-                        <!-- Dynamic Participant Name (Light/Royal Blue) -->
+                        <!-- Dynamic Participant Name (Calligraphic Blue, Right-Aligned) -->
                         <div class="cert-layer name-text" id="displayName">Participant Name</div>
 
-                        <!-- Dynamic Certificate Text (Dark Navy Blue) -->
+                        <!-- Dynamic Certificate Text (Dark Navy Blue, Right-Aligned) -->
                         <div class="cert-layer body-text" id="displayText">In recognition of their dedication, active participation, and successful completion of the comprehensive Basics of Computer Workshop held on 5th September 2026, demonstrating a strong understanding of fundamental concepts and practical skills.</div>
 
                         <!-- Dynamic High-Res QR Code + Date & Unique ID (Dark Navy Blue) -->
@@ -416,6 +427,7 @@
 
     <script>
         const nameInput = document.getElementById('nameInput');
+        const fontSelect = document.getElementById('fontSelect');
         const workshopInput = document.getElementById('workshopInput');
         const dateInput = document.getElementById('dateInput');
         const textInput = document.getElementById('textInput');
@@ -449,7 +461,7 @@
             return `SPN-${year}-${randomPart}`;
         }
 
-        // Generate Ultra-Crisp 400x400 QR Code (prevents blurry downsampling in html2canvas)
+        // Generate Ultra-Crisp 400x400 QR Code
         function renderQRCode() {
             const participant = nameInput.value.trim() || 'Participant Name';
             const workshop = workshopInput.value.trim() || 'SPN Workshop';
@@ -464,7 +476,6 @@
                 `Date: ${issueDate}`
             ].join('\n');
 
-            // Render onto an offscreen 400x400 container first, then extract a sharp PNG data URL
             const tempDiv = document.createElement('div');
             new QRCode(tempDiv, {
                 text: qrPayload,
@@ -491,14 +502,14 @@
             qrDebounceTimer = setTimeout(renderQRCode, 150);
         }
 
-        // Adjust name font size automatically if participant name is long
+        // Adjust calligraphic name font size automatically for longer names
         function adjustNameFontSize(nameStr) {
-            if (nameStr.length > 26) {
-                displayName.style.fontSize = '2.1rem';
-            } else if (nameStr.length > 20) {
-                displayName.style.fontSize = '2.55rem';
+            if (nameStr.length > 28) {
+                displayName.style.fontSize = '2.75rem';
+            } else if (nameStr.length > 21) {
+                displayName.style.fontSize = '3.35rem';
             } else {
-                displayName.style.fontSize = '3.1rem';
+                displayName.style.fontSize = '4.1rem';
             }
         }
 
@@ -516,6 +527,10 @@
             displayName.textContent = val;
             adjustNameFontSize(val);
             scheduleQRUpdate();
+        });
+
+        fontSelect.addEventListener('change', (e) => {
+            displayName.style.fontFamily = e.target.value;
         });
 
         workshopInput.addEventListener('input', scheduleQRUpdate);
@@ -553,7 +568,7 @@
         });
 
         // Export High-Res Certificate PNG
-        downloadBtn.addEventListener('click', () => {
+        downloadBtn.addEventListener('click', async () => {
             if (!nameInput.value.trim()) {
                 alert('Please enter a participant name first!');
                 nameInput.focus();
@@ -564,7 +579,10 @@
             downloadBtn.textContent = 'Generating High-Res PNG...';
             downloadBtn.disabled = true;
 
-            // Temporarily reset CSS scale transform for pixel-accurate capture
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+
             const currentTransform = previewScaler.style.transform;
             previewScaler.style.transform = 'none';
 
